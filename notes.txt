@@ -1,0 +1,272 @@
+CAREERTHUNAI - HOW TO START
+===========================
+
+Folders
+  server/   Node + Express + MongoDB (API)
+  client/   React website
+
+You need: Node 20 or newer.
+
+
+1) FIRST TIME SETUP (only once)
+-------------------------------
+Open a terminal in the career-guidance folder.
+
+  cd server
+  cp .env.example .env
+  npm install
+
+  cd ../client
+  npm install
+
+
+2) START THE APP (every time)
+-----------------------------
+Use TWO terminals.
+
+Terminal 1 (server):
+  cd career-guidance/server
+  npm start
+  -> API runs on http://localhost:5000
+
+Terminal 2 (website):
+  cd career-guidance/client
+  npm run dev
+  -> open http://localhost:5173 in the browser
+
+For phone testing on the same Wi-Fi, run: npm run dev -- --host
+and open the address it shows (for example http://192.168.1.5:5173).
+
+
+3) LOGIN DETAILS (test mode)
+----------------------------
+When MONGO_URI is empty in server/.env, the server uses a temporary
+in-memory database with sample counsellors and slots.
+All data is lost when the server stops.
+
+  Admin   : admin@careerthunai.example
+  Password: admin123
+  Student : click "Login" -> "Create account" and register.
+  Counsellor (demo): sangeetha@careerthunai.example, ravi@careerthunai.example,
+            anitha@careerthunai.example   Password: counsellor123
+            (demo logins exist only in test mode, never in production)
+
+Payment is in DEMO MODE until Razorpay keys are added: no real money is charged.
+
+
+4) KEEP DATA PERMANENTLY (MongoDB)
+----------------------------------
+1. Create a free MongoDB Atlas database (M0).
+2. Put its address in server/.env:
+     MONGO_URI=mongodb+srv://USER:PASSWORD@cluster.../careerthunai
+3. Set a new admin password in server/.env:
+     ADMIN_EMAIL=admin@careerthunai.example
+     ADMIN_PASSWORD=choose-a-strong-password
+4. Run once:
+     cd server
+     npm run seed
+   This creates the admin and 3 sample counsellors with slots.
+   Then edit or delete the samples in the admin panel.
+
+
+5) SEND REAL EMAILS (free, with Gmail)
+--------------------------------------
+1. Google account -> Security -> turn on 2-step verification.
+2. Security -> App passwords -> create one (16 characters).
+3. Put these in server/.env (type the password yourself, never share it):
+     SMTP_HOST=smtp.gmail.com
+     SMTP_PORT=587
+     SMTP_USER=yourname@gmail.com
+     SMTP_PASS=your-16-char-app-password
+     MAIL_FROM="Careerthunai <yourname@gmail.com>"
+4. Restart the server (Ctrl+C, then npm start).
+Free limit: about 500 emails a day. Without these settings, emails are only
+printed in the server terminal.
+
+
+6) SMS
+------
+SMS is NOT free. Default is SMS_PROVIDER=console (only prints in the terminal).
+For real SMS in India: use fast2sms or twilio, add its keys in server/.env,
+and complete DLT registration (sender ID + message template).
+
+
+7) REAL PAYMENTS (Razorpay)
+---------------------------
+Add in server/.env:
+     RAZORPAY_KEY_ID=...
+     RAZORPAY_KEY_SECRET=...
+Restart the server. The demo payment box is replaced by the real Razorpay window.
+Use test keys first (rzp_test_...), live keys only when ready.
+
+
+7a) PAY BY UPI QR (no Razorpay account needed)
+-----------------------------------------------
+Use this if you do not have Razorpay. Students pay to YOUR UPI ID by QR code,
+and YOU confirm each payment.
+
+Set up (Admin -> Settings -> "How students pay"):
+  1. Payment method: choose "UPI QR code".
+  2. Your UPI ID (for example name@bank), the name shown in the UPI app, and
+     your WhatsApp number with country code (91xxxxxxxxxx). Save.
+
+What the student does:
+  1. Chooses a slot and presses Pay. The slot is held for 15 minutes.
+  2. Scans the QR code (or taps "Open my UPI app" on a phone). The amount and a
+     reference like CT3FE12A are filled in automatically.
+  3. Presses "I have paid" (can type the UTR number from the UPI app).
+  4. Taps "Upload payment screenshot" and picks the screenshot from the phone.
+     It is shrunk automatically and uploaded to the website. (Backup: the
+     "Send on WhatsApp instead" button opens a chat with YOU and a ready message;
+     the student must attach the screenshot there, a website cannot do it.)
+  The booking shows "Payment under review". The slot stays reserved for up to 48
+  hours while you check.
+
+What YOU do:
+  1. You get an email "payment to verify", and the Dashboard shows a count.
+  2. Open Admin -> Bookings. Payments to check are at the top, with the
+     reference and UTR. Press "View screenshot" to see what the student
+     uploaded. Then open your UPI app / bank and look for the SAME AMOUNT and
+     reference (or UTR).
+  3. Press "Confirm payment": the booking is confirmed and the student gets the
+     email + SMS with the session link.
+     Or press "Reject": the slot opens again and the student is told.
+
+Be careful:
+  - Nothing is checked automatically. A student can press "I have paid" without
+    paying, so ALWAYS check your account before pressing Confirm.
+  - Check the AMOUNT too (a student can change the amount in their UPI app).
+  - A screenshot can be faked or edited. It only helps you match the payment;
+    the money in YOUR account is the proof.
+  - Screenshots are stored in the database (images only, max 2 MB, only the admin
+    can open them). They may show the student's bank details, so do not share
+    them. There is no automatic clean-up yet; old ones stay in the database.
+  - A student can hold at most 3 unpaid slots at once.
+  - Refunds and cancellations are manual, as before.
+  - Use a business or merchant UPI ID if you can. Personal UPI IDs have daily
+    limits, and some apps show warnings for many small payments to one person.
+  - To switch to Razorpay later: Settings -> Payment method -> Razorpay.
+
+7b) RAZORPAY TEST MODE (free, no real money) - do this BEFORE going live
+-----------------------------------------------------------------------
+You do NOT need a paid or activated account to test.
+
+1. Sign up at razorpay.com. Test Mode works straight away (no KYC needed).
+2. In the dashboard switch to TEST MODE, then Account & Settings -> API Keys ->
+   generate a key. Put these in server/.env (keys start with rzp_test_):
+     RAZORPAY_KEY_ID=rzp_test_xxxxxxxx
+     RAZORPAY_KEY_SECRET=xxxxxxxx
+3. Restart the server. The real Razorpay payment window now opens instead of the
+   "Demo mode" box. Pay with Razorpay's TEST card / test UPI details (see
+   Razorpay docs, "Test Cards" and "Test UPI"). No real money is charged.
+4. Webhook (backup for "paid then closed the browser"):
+   - Razorpay dashboard (still in Test Mode) -> Settings -> Webhooks -> Add.
+   - URL    : https://YOUR-PUBLIC-ADDRESS/api/payments/webhook
+   - Events : payment.captured and order.paid
+   - Secret : any long text you choose. Put the SAME text in server/.env:
+       RAZORPAY_WEBHOOK_SECRET=that-same-text
+   - Restart the server.
+5. On your own computer Razorpay cannot reach "localhost". Use a tunnel such as
+   ngrok or Cloudflare Tunnel to get a public https:// address and use that as
+   the webhook URL. On a hosted server (Render, Railway, VPS) no tunnel is needed.
+6. Test it: make a booking, and as soon as the payment succeeds CLOSE the browser
+   tab. After a few seconds the booking should still show Confirmed in admin
+   (and the confirmation email should arrive). That proves the webhook works.
+
+Notes
+- The webhook is only a backup. The normal payment check works with test keys
+  alone, so you can start with step 1-3 and add the webhook after.
+- Without ANY keys the app uses the fake "Demo mode" payment (development only).
+  Demo mode is switched off automatically when NODE_ENV=production.
+- Test keys (rzp_test_) and live keys (rzp_live_) are separate. The webhook and its
+  secret are also separate for Test and Live: create the webhook again in Live mode.
+- LIVE mode (real money) needs Razorpay business verification (KYC). When it is
+  approved: switch the dashboard to Live, create live keys and a live webhook,
+  update .env, restart. Then make one small real payment to confirm.
+
+
+8) RUN AS ONE SERVER (for hosting)
+----------------------------------
+  cd client
+  npm run build
+  cd ../server
+  NODE_ENV=production npm start
+The server then also serves the website on its own port.
+In production you MUST set MONGO_URI and JWT_SECRET (a long random text).
+
+
+HOW THE APP WORKS (short)
+-------------------------
+- Admin: add counsellors -> add slots (date, time, price) -> watch bookings.
+- No need to add slots daily: Admin -> Slots. Click days on the calendar
+  (or "Mon to Fri this month" / "Whole month"), choose counsellor (or all) and
+  the day's start/end time, then "Create slots". Lunch break, holidays, past
+  times and existing slots are skipped. Do this once a month and you are done.
+- Holidays: Admin -> Slots -> "Holidays" tab. Click the days, type a name
+  (for example Diwali), press "Mark as holiday". Open slots on those days are
+  removed and no slots can be added there. Students see the holiday list on the
+  slots page. Already BOOKED slots are kept: cancel them in Bookings.
+  To remove a holiday, select it on the calendar and press "Remove holiday",
+  then create slots for that day again.
+- Lunch break (Settings) blocks slots during that time.
+- Counsellor login: Admin -> Counsellors -> type a login email and password
+  next to the counsellor, press Save (use the same to reset a password).
+  The counsellor sees only THEIR OWN sessions (student name, phone, email,
+  join link) and can add/delete their own slots on a calendar. They cannot
+  cancel bookings, change prices or see other counsellors or payments.
+- Student: choose counsellor -> choose slot -> pay -> gets email + SMS.
+- A reminder goes out before the session (default 10 minutes, in Settings).
+- Admin can email the meeting link to a student from the Bookings page.
+- Cancel: admin cancels on request, the slot opens again, student is told.
+  Refunds are done by hand in the Razorpay dashboard.
+
+
+PRODUCTION CHECKLIST (do ALL before real students use it)
+---------------------------------------------------------
+[ ] Server .env has: NODE_ENV=production, MONGO_URI, a long random JWT_SECRET,
+    ADMIN_EMAIL, ADMIN_PASSWORD (8+ characters; seed refuses without it).
+[ ] Run "npm run seed" ONCE, then log in as admin and DELETE or EDIT the 3 sample
+    counsellors. Their Meet links are fake (meet.google.com/sample-...).
+    Add the real counsellors, their real links, and create their logins.
+[ ] Admin -> Settings: set the real cancellation contact (the sample one is fake),
+    session length, lunch break and reminder time.
+[ ] Razorpay: LIVE keys in .env (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET).
+    Demo payments switch off automatically in production; the server will not
+    take payments without keys.
+[ ] Razorpay WEBHOOK (important): Razorpay dashboard -> Settings -> Webhooks ->
+    URL  https://YOUR-DOMAIN/api/payments/webhook
+    Events: payment.captured and order.paid. Set a secret and put the same text
+    in .env as RAZORPAY_WEBHOOK_SECRET. This confirms bookings even if a student
+    pays and then closes the browser.
+[ ] Email: SMTP values set, then make one real test booking and check the email
+    arrives (also look in Spam). Set MAIL_FROM to an address you own.
+[ ] SMS: provider keys + DLT approval, or keep SMS off (console).
+[ ] HTTPS on your domain. Set CLIENT_URL only if the website is on a different
+    domain than the server.
+[ ] Make one real test payment of a small amount (Rs 1 slot), confirm the
+    booking, the emails, the reminder, and a cancel + manual refund.
+[ ] Run ONE server instance only. Keep MongoDB backups on (Atlas has them).
+[ ] Never commit .env. Change the admin password if it was ever shared.
+
+Built-in protections: payments are verified on the server, a slot is held for
+10 minutes while paying (no double booking), failed logins are limited
+(8 per account and 60 per IP every 15 minutes), counsellors only see their own data.
+
+
+IMPORTANT
+---------
+- Run only ONE server instance (reminders run inside the server).
+- If a student pays but closes the tab, the Razorpay webhook confirms the booking
+  (set it up, see the checklist). If the slot was lost meanwhile, the server log
+  says "refund payment ... by hand" and the booking shows Cancelled in admin.
+- Never put .env in git or share it. It holds passwords and keys.
+
+
+COMMON PROBLEMS
+---------------
+- "Port 5000 in use": change PORT in server/.env (and the proxy port in
+  client/vite.config.js).
+- Website opens but shows errors: make sure the server (Terminal 1) is running.
+- No emails arriving: check SMTP settings, look in Spam, check server terminal.
+- Data disappeared after restart: you are using the temporary database.
+  Set MONGO_URI (step 4).
