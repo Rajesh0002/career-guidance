@@ -50,6 +50,11 @@ async function main() {
   const perIp = rateLimit({ maxFailures: 60 });
   app.post('/api/auth/login', perIp, perAccount);
   app.post('/api/auth/register', perIp);
+  // Every request counts here, so nobody can flood an inbox or use up the email quota.
+  const forgotPerEmail = rateLimit({ maxFailures: 3, countAll: true, keyOf: (req) => String(req.body?.email || '').trim().toLowerCase() });
+  const forgotPerIp = rateLimit({ maxFailures: 20, countAll: true });
+  app.post('/api/auth/forgot', forgotPerIp, forgotPerEmail);
+  app.post('/api/auth/reset', perIp);
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api/public', require('./routes/public'));
   app.use('/api/bookings', require('./routes/bookings'));

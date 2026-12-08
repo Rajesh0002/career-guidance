@@ -10,6 +10,7 @@ export default function Login() {
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
 
   const home = (u) => (u.role === 'admin' ? '/admin' : u.role === 'counsellor' ? '/counsellor' : '/slots');
   if (user) return <Navigate to={home(user)} replace />;
@@ -21,6 +22,11 @@ export default function Login() {
     setError('');
     setBusy(true);
     try {
+      if (mode === 'forgot') {
+        await api('/auth/forgot', { method: 'POST', body: { email: f.email } });
+        setSent(true);
+        return;
+      }
       const data = await api(mode === 'login' ? '/auth/login' : '/auth/register', { method: 'POST', body: f });
       login(data);
       say(`Welcome, ${data.user.name}`);
@@ -46,7 +52,7 @@ export default function Login() {
       </aside>
       <div className="auth-form">
       <form className="card" onSubmit={submit}>
-        <h2 style={{ marginBottom: 14 }}>{mode === 'login' ? 'Login' : 'Create account'}</h2>
+        <h2 style={{ marginBottom: 14 }}>{mode === 'login' ? 'Login' : mode === 'register' ? 'Create account' : 'Forgot password'}</h2>
         {error && <div className="err" role="alert">{error}</div>}
         {mode === 'register' && (
           <>
@@ -58,11 +64,25 @@ export default function Login() {
         )}
         <label htmlFor="email">Email</label>
         <input id="email" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
-        <label htmlFor="password">Password</label>
-        <input id="password" type="password" value={f.password} onChange={set('password')} required minLength={mode === 'register' ? 6 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-        <button className="btn" style={{ width: '100%' }} disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Login' : 'Register'}</button>
+        {mode !== 'forgot' && (
+          <>
+            <label htmlFor="password">Password</label>
+            <input id="password" type="password" value={f.password} onChange={set('password')} required minLength={mode === 'register' ? 6 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+          </>
+        )}
+        {mode === 'forgot' && sent && (
+          <p className="note" role="status">If this email is registered, we have sent a reset link. Check your inbox and spam folder.</p>
+        )}
+        <button className="btn" style={{ width: '100%' }} disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Login' : mode === 'register' ? 'Register' : 'Send reset link'}</button>
+        {mode === 'login' && (
+          <p className="note" style={{ marginTop: 14 }}>
+            <button type="button" className="btn sm ghost" onClick={() => { setMode('forgot'); setSent(false); setError(''); }}>
+              Forgot password?
+            </button>
+          </p>
+        )}
         <p className="note" style={{ marginTop: 14 }}>
-          {mode === 'login' ? 'New student? ' : 'Already registered? '}
+          {mode === 'login' ? 'New student? ' : mode === 'register' ? 'Already registered? ' : 'Remembered it? '}
           <button type="button" className="btn sm ghost" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
             {mode === 'login' ? 'Create account' : 'Login'}
           </button>

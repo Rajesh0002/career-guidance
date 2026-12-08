@@ -17,6 +17,9 @@ async function requireAuth(req, res, next) {
   }
   const user = await User.findById(payload.id);
   if (!user) return res.status(401).json({ error: 'Account not found' });
+  if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    return res.status(401).json({ error: 'Password was changed, please log in again' });
+  }
   req.user = user;
   next();
 }

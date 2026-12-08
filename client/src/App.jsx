@@ -3,6 +3,7 @@ import { Routes, Route, NavLink, Link, Navigate, useNavigate } from 'react-route
 import { useAuth } from './auth.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import Slots from './pages/Slots.jsx';
 import Book from './pages/Book.jsx';
 import Booked from './pages/Booked.jsx';
@@ -94,6 +95,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/slots" element={<Guard role="student"><Slots /></Guard>} />
           <Route path="/book/:slotId" element={<Guard role="student"><Book /></Guard>} />
           <Route path="/booked" element={<Guard role="student"><Booked /></Guard>} />
